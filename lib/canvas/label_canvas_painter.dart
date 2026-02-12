@@ -65,7 +65,20 @@ class LabelCanvasPainter extends CustomPainter {
 
     // Draw transform controls for selected element
     if (selectedElement != null) {
+      canvas.save();
+      if (selectedElement!.rotation.degrees != 0) {
+        final rect = Rect.fromLTWH(
+          selectedElement!.x.toDouble(),
+          selectedElement!.y.toDouble(),
+          selectedElement!.width.toDouble(),
+          selectedElement!.height.toDouble(),
+        );
+        canvas.translate(rect.center.dx, rect.center.dy);
+        canvas.rotate(selectedElement!.rotation.degrees * 3.14159 / 180);
+        canvas.translate(-rect.center.dx, -rect.center.dy);
+      }
       _drawTransformControls(canvas, selectedElement!);
+      canvas.restore();
     }
   }
 
@@ -129,6 +142,14 @@ class LabelCanvasPainter extends CustomPainter {
       element.height.toDouble(),
     );
 
+    // Apply rotation transformation if element is rotated
+    canvas.save();
+    if (element.rotation.degrees != 0) {
+      canvas.translate(rect.center.dx, rect.center.dy);
+      canvas.rotate(element.rotation.degrees * 3.14159 / 180);
+      canvas.translate(-rect.center.dx, -rect.center.dy);
+    }
+
     switch (element.type) {
       case ElementType.text:
         _drawTextElement(canvas, element as TextElement, rect);
@@ -158,6 +179,8 @@ class LabelCanvasPainter extends CustomPainter {
         ..strokeWidth = 2;
       canvas.drawRect(rect, selectionPaint);
     }
+
+    canvas.restore();
   }
 
   void _drawTextElement(Canvas canvas, TextElement element, Rect rect) {
@@ -182,14 +205,8 @@ class LabelCanvasPainter extends CustomPainter {
     );
     textPainter.layout(maxWidth: rect.width);
 
-    // Apply rotation
-    canvas.save();
-    canvas.translate(rect.center.dx, rect.center.dy);
-    canvas.rotate(element.rotation.degrees * 3.14159 / 180);
-    canvas.translate(-rect.width / 2, -rect.height / 2);
-
-    textPainter.paint(canvas, Offset.zero);
-    canvas.restore();
+    // Draw text at top-left (rotation is already applied by parent)
+    textPainter.paint(canvas, rect.topLeft);
   }
 
   void _drawBarcodeElement(Canvas canvas, BarcodeElement element, Rect rect) {
@@ -445,9 +462,9 @@ class LabelCanvasPainter extends CustomPainter {
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.5;
 
-    const cornerHandleSize = 8.0;
-    const sideHandleWidth = 10.0;
-    const sideHandleHeight = 4.0;
+    const cornerHandleSize = 16.0;
+    const sideHandleWidth = 14.0;
+    const sideHandleHeight = 6.0;
 
     // Corner handles (squares)
     final cornerHandles = [
@@ -518,7 +535,7 @@ class LabelCanvasPainter extends CustomPainter {
 
     // Rotation handle (circle above the element)
     const rotationHandleDistance = 30.0;
-    const rotationHandleRadius = 6.0;
+    const rotationHandleRadius = 8.0;
 
     final rotationHandleCenter = Offset(
       rect.center.dx,

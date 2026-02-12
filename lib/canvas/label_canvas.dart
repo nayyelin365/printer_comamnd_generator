@@ -44,6 +44,8 @@ class _LabelCanvasState extends State<LabelCanvas> {
   List<AlignmentGuide> _alignmentGuides = [];
   // Key for the canvas container to get correct RenderBox
   final GlobalKey _canvasKey = GlobalKey();
+  // Track hovered transform handle for cursor change
+  TransformHandle? _hoveredHandle;
 
   CanvasState get state => widget.canvasState;
 
@@ -54,12 +56,15 @@ class _LabelCanvasState extends State<LabelCanvas> {
       builder: (context, _) {
         return LayoutBuilder(
           builder: (context, constraints) {
-            // Set cursor based on current tool
-            final cursor = _getCursorForTool(state.currentTool);
+            // Set cursor based on hovered handle or current tool
+            final cursor = _hoveredHandle != null
+                ? _getCursorForHandle(_hoveredHandle!)
+                : _getCursorForTool(state.currentTool);
 
             return ClipRect(
               child: MouseRegion(
                 cursor: cursor,
+                onHover: _onMouseHover,
                 child: GestureDetector(
                   behavior: HitTestBehavior.opaque,
                   onTapDown: _onTapDown,
@@ -130,6 +135,45 @@ class _LabelCanvasState extends State<LabelCanvas> {
       case EditorTool.line:
       case EditorTool.rectangle:
         return SystemMouseCursors.precise; // Crosshair for creation tools
+    }
+  }
+
+  MouseCursor _getCursorForHandle(TransformHandle handle) {
+    switch (handle) {
+      case TransformHandle.topLeft:
+      case TransformHandle.bottomRight:
+        return SystemMouseCursors.resizeUpLeftDownRight;
+      case TransformHandle.topRight:
+      case TransformHandle.bottomLeft:
+        return SystemMouseCursors.resizeUpRightDownLeft;
+      case TransformHandle.top:
+      case TransformHandle.bottom:
+        return SystemMouseCursors.resizeUpDown;
+      case TransformHandle.left:
+      case TransformHandle.right:
+        return SystemMouseCursors.resizeLeftRight;
+      case TransformHandle.rotation:
+        return SystemMouseCursors.grabbing;
+    }
+  }
+
+  void _onMouseHover(PointerHoverEvent event) {
+    if (state.selectedElement == null) {
+      if (_hoveredHandle != null) {
+        setState(() {
+          _hoveredHandle = null;
+        });
+      }
+      return;
+    }
+
+    final canvasPosition = _screenToCanvas(event.position);
+    final handle = state.hitTestTransformHandle(canvasPosition);
+
+    if (handle != _hoveredHandle) {
+      setState(() {
+        _hoveredHandle = handle;
+      });
     }
   }
 
@@ -267,6 +311,7 @@ class _LabelCanvasState extends State<LabelCanvas> {
         state.selectElement(null);
         widget.onElementSelected?.call();
       }
+      _hoveredHandle = null;
       _isPanning = true;
       _lastPosition = details.localFocalPoint;
     }
@@ -331,6 +376,7 @@ class _LabelCanvasState extends State<LabelCanvas> {
     _isScaling = false;
     _isRotating = false;
     _activeHandle = null;
+    _hoveredHandle = null;
   }
 
   void _handleRotation(Offset canvasPosition) {

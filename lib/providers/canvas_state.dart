@@ -487,15 +487,15 @@ class CanvasState extends ChangeNotifier {
     if (_selectedElement == null) return null;
 
     final element = _selectedElement!;
-    const handleSize = 12.0;
-    const sideHandleLength = 16.0;
+    const handleSize = 16.0;
+    const sideHandleLength = 20.0;
 
     // Check rotation handle first (above the element)
     final rotationHandleCenter = Offset(
       element.x + element.width / 2,
       element.y - 30.0,
     );
-    if ((position - rotationHandleCenter).distance <= handleSize / 2 + 4) {
+    if ((position - rotationHandleCenter).distance <= 10) {
       return TransformHandle.rotation;
     }
 

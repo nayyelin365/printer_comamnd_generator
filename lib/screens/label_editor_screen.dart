@@ -204,9 +204,15 @@ class _LabelEditorScreenState extends State<LabelEditorScreen> {
       }
 
       // Delete selected element with Delete or Backspace key
+      // But only if no text field has focus
       if (event.logicalKey == LogicalKeyboardKey.delete ||
           event.logicalKey == LogicalKeyboardKey.backspace) {
-        if (_canvasState.selectedElement != null) {
+        // Check if a text field currently has focus
+        final primaryFocus = FocusManager.instance.primaryFocus;
+        final isTextFieldFocused = primaryFocus?.context != null;
+
+        // Only handle delete if no text field is focused
+        if (!isTextFieldFocused && _canvasState.selectedElement != null) {
           final elementName = _canvasState.selectedElement!.displayName;
           _canvasState.removeSelectedElement();
           ScaffoldMessenger.of(context).showSnackBar(
@@ -487,16 +493,27 @@ class _LabelEditorScreenState extends State<LabelEditorScreen> {
     final name = await _showInputDialog('Save Project', 'Enter project name');
     if (name != null && name.isNotEmpty) {
       final project = _canvasState.createProject(name);
-      final json = _fileService.projectToJson(project);
-      await _fileService.copyToClipboard(json);
+
+      // Save to local storage
+      final success = await _fileService.saveProjectLocally(project);
 
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Project JSON copied to clipboard'),
-            duration: Duration(seconds: 2),
-          ),
-        );
+        if (success) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('Project "$name" saved successfully'),
+              duration: const Duration(seconds: 2),
+            ),
+          );
+        } else {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Failed to save project'),
+              backgroundColor: Colors.red,
+              duration: Duration(seconds: 2),
+            ),
+          );
+        }
       }
     }
   }

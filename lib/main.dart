@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import 'screens/canvas_setup_screen.dart';
+import 'screens/projects_home_screen.dart';
 
 void main() {
   runApp(const ZPLLabelDesignerApp());
@@ -60,7 +60,7 @@ class ZPLLabelDesignerApp extends StatelessWidget {
           ),
         ),
       ),
-      home: const CanvasSetupScreen(),
+      home: const ProjectsHomeScreen(),
     );
   }
 }
